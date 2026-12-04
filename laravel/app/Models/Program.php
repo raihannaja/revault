@@ -24,6 +24,7 @@ class Program extends Model
         'kategori',
         'lokasi',
         'foto',
+        'image',     // PERTEMUAN 12: path gambar hasil upload, contoh programs/abc123.jpg
         'target',
         'tercapai',
     ];
@@ -44,7 +45,8 @@ class Program extends Model
     ];
 
     // Ikut ditampilkan saat model diubah ke JSON (REST API): persen dan status
-    protected $appends = ['persen', 'status'];
+    // PERTEMUAN 12: image_url (URL lengkap gambar upload) juga ikut, supaya client API bisa langsung menampilkannya
+    protected $appends = ['persen', 'status', 'image_url'];
 
     // ------------------------------------------------------------------
     // ACCESSOR: properti "virtual" yang dihitung dari kolom lain.
@@ -70,6 +72,15 @@ class Program extends Model
             return 'berjalan';
         }
         return 'segera';
+    }
+
+    // PERTEMUAN 12 - Task 04: URL publik gambar upload.
+    // Path di database (programs/abc123.jpg) -> URL (http://127.0.0.1:8000/storage/programs/abc123.jpg).
+    // Awalan "storage/" bekerja karena ada symbolic link public/storage (php artisan storage:link).
+    // Bernilai null jika program belum punya gambar upload.
+    public function getImageUrlAttribute(): ?string
+    {
+        return $this->image ? asset('storage/' . $this->image) : null;
     }
 
     // Badge sesuai status: [kelas badge, label, kelas progress bar]

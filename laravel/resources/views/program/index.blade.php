@@ -54,7 +54,12 @@
             <td class="px-4 py-4 text-ink/60">{{ $loop->iteration }}</td>
             <td class="px-4 py-4 min-w-[14rem]">
               <div class="flex items-center gap-3">
-                @if ($program->foto)
+                {{-- PERTEMUAN 12 - Task 04: gambar upload (path dari database -> /storage/...) diutamakan;
+                     program lama yang belum punya gambar upload tetap memakai foto dari Assets. --}}
+                @if ($program->image)
+                  <img src="{{ asset('storage/' . $program->image) }}" alt="{{ $program->nama }}"
+                       class="h-12 w-12 rounded-lg object-cover bg-mist" loading="lazy">
+                @elseif ($program->foto)
                   <img src="{{ asset($program->foto) }}" alt="Foto {{ $program->nama }}"
                        class="h-12 w-12 rounded-lg object-cover bg-mist" loading="lazy">
                 @endif

@@ -9,7 +9,9 @@
   <a href="{{ route('program.index') }}" class="text-sm text-forest hover:underline">&larr; Kembali ke daftar program</a>
   <h1 class="font-display text-3xl font-bold mt-2 mb-6">{{ $edit ? 'Edit Program' : 'Tambah Program' }}</h1>
 
+  {{-- PERTEMUAN 12: enctype="multipart/form-data" WAJIB agar file ikut terkirim dalam request. Tanpa ini, file tidak sampai ke Laravel. --}}
   <form action="{{ $edit ? route('program.update', $program->id) : route('program.store') }}" method="POST"
+        enctype="multipart/form-data"
         class="rounded-xl bg-white p-5 sm:p-6 shadow-sm space-y-5 max-w-2xl">
     @csrf
     @if ($edit)
@@ -62,6 +64,26 @@
       </div>
     </div>
 
+    {{-- PERTEMUAN 12 - Task 02: input file bernama "image" (sama dengan $request->file('image') di controller) --}}
+    <div>
+      <label for="image" class="block text-sm font-bold mb-1">
+        Gambar Program (upload) @unless ($edit)<span class="text-red-700">*</span>@endunless
+      </label>
+      <div class="flex items-center gap-4">
+        <input id="image" name="image" type="file" accept="image/*"
+               class="flex-1 text-sm rounded-lg border border-ink/20 px-3 py-2 bg-white file:mr-3 file:rounded-md file:border-0 file:bg-forest-soft file:px-3 file:py-1.5 file:text-sm file:font-bold file:text-forest">
+        {{-- Pratinjau: gambar yang sedang tersimpan (edit) atau file yang baru dipilih --}}
+        <img id="previewImage" alt="Pratinjau gambar upload"
+             @if ($edit && $program->image) src="{{ asset('storage/' . $program->image) }}" @endif
+             class="h-16 w-16 rounded-lg object-cover bg-mist {{ $edit && $program->image ? '' : 'hidden' }}">
+      </div>
+      <p class="mt-1 text-xs text-ink/60">
+        Format gambar (jpg, png, webp, dll.), maksimal 2048 KB (2 MB).
+        @if ($edit) Kosongkan jika tidak ingin mengganti gambar. @endif
+      </p>
+      @error('image') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+    </div>
+
     <div>
       <label for="foto" class="block text-sm font-bold mb-1">Foto</label>
       <div class="flex items-center gap-4">
@@ -102,5 +124,16 @@
   }
   pilih.addEventListener('change', tampilkan);
   tampilkan();
+
+  // PERTEMUAN 12: pratinjau file yang baru dipilih (hanya di browser, belum diunggah ke server)
+  var inputImage = document.getElementById('image');
+  var previewImage = document.getElementById('previewImage');
+  inputImage.addEventListener('change', function () {
+    var file = inputImage.files[0];
+    if (file && file.type.indexOf('image/') === 0) {
+      previewImage.src = URL.createObjectURL(file);
+      previewImage.classList.remove('hidden');
+    }
+  });
 </script>
 @endpush

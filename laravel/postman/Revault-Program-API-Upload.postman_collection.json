@@ -1,0 +1,438 @@
+{
+  "info": {
+    "name": "Revault - Program API Upload (Pertemuan 12)",
+    "description": "1) php artisan serve. 2) Ubah base_url jika port bukan 8000. 3) Jalankan A1 dulu (token disimpan otomatis). 4) Pada request D1, D2, D3, D5: buka tab Body > form-data, lalu klik kolom 'image' (type File) dan pilih file dari komputer Anda. D1 = gambar kecil, D2 = file PDF, D3 = gambar lebih dari 2 MB. 5) Jalankan D1 dulu: variabel id diisi otomatis dengan id program baru, lalu D5 dan D6 memakai id itu.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "id",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "A. Login",
+      "item": [
+        {
+          "name": "A1 Login -> 200 + JWT (token otomatis disimpan)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "var j = pm.response.json();",
+                  "pm.test('Ada access_token', function () { pm.expect(j.access_token).to.be.a('string'); });",
+                  "pm.collectionVariables.set('token', j.access_token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "D. Upload gambar (Task 02 dan 03)",
+      "item": [
+        {
+          "name": "D1 POST dengan gambar valid -> 201 (pilih file gambar < 2 MB di kolom image)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/programs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "programs"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "nama",
+                  "value": "Program Upload Postman",
+                  "type": "text"
+                },
+                {
+                  "key": "deskripsi",
+                  "value": "Program uji upload gambar dari Postman.",
+                  "type": "text"
+                },
+                {
+                  "key": "target",
+                  "value": "10",
+                  "type": "text"
+                },
+                {
+                  "key": "tercapai",
+                  "value": "0",
+                  "type": "text"
+                },
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', function () { pm.response.to.have.status(201); });",
+                  "var j = pm.response.json();",
+                  "pm.test('image berisi path programs/...', function () { pm.expect(j.data.image).to.match(/^programs\\//); });",
+                  "pm.test('image_url berisi URL /storage/', function () { pm.expect(j.data.image_url).to.include('/storage/programs/'); });",
+                  "pm.collectionVariables.set('id', j.data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "D2 POST dengan file BUKAN gambar (pilih PDF) -> 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/programs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "programs"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "nama",
+                  "value": "Program Upload Postman",
+                  "type": "text"
+                },
+                {
+                  "key": "deskripsi",
+                  "value": "Program uji upload gambar dari Postman.",
+                  "type": "text"
+                },
+                {
+                  "key": "target",
+                  "value": "10",
+                  "type": "text"
+                },
+                {
+                  "key": "tercapai",
+                  "value": "0",
+                  "type": "text"
+                },
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', function () { pm.response.to.have.status(422); });",
+                  "pm.test('Ada pesan error untuk image', function () { pm.expect(pm.response.json().errors).to.have.property('image'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "D3 POST dengan gambar > 2048 KB (pilih gambar besar) -> 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/programs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "programs"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "nama",
+                  "value": "Program Upload Postman",
+                  "type": "text"
+                },
+                {
+                  "key": "deskripsi",
+                  "value": "Program uji upload gambar dari Postman.",
+                  "type": "text"
+                },
+                {
+                  "key": "target",
+                  "value": "10",
+                  "type": "text"
+                },
+                {
+                  "key": "tercapai",
+                  "value": "0",
+                  "type": "text"
+                },
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', function () { pm.response.to.have.status(422); });",
+                  "pm.test('Ada pesan error untuk image', function () { pm.expect(pm.response.json().errors).to.have.property('image'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "D4 POST tanpa file (JSON lama tetap jalan) -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/programs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "programs"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "nama",
+                  "value": "Program Upload Postman",
+                  "type": "text"
+                },
+                {
+                  "key": "deskripsi",
+                  "value": "Program uji upload gambar dari Postman.",
+                  "type": "text"
+                },
+                {
+                  "key": "target",
+                  "value": "10",
+                  "type": "text"
+                },
+                {
+                  "key": "tercapai",
+                  "value": "0",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('image kosong (null)', function () { pm.expect(pm.response.json().data.image).to.eql(null); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "D5 Ganti gambar: POST + _method=PUT -> 200 (id dari variabel id)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/programs/{{id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "programs",
+                "{{id}}"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "_method",
+                  "value": "PUT",
+                  "type": "text"
+                },
+                {
+                  "key": "nama",
+                  "value": "Program Upload Postman (diubah)",
+                  "type": "text"
+                },
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('image_url ada', function () { pm.expect(pm.response.json().data.image_url).to.include('/storage/programs/'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "D6 Hapus program + file gambarnya -> 200 (id dari variabel id)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/programs/{{id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "programs",
+                "{{id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

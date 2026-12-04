@@ -18,6 +18,13 @@ namespace App\Support;
  *   in:...    : harus salah satu dari daftar
  *   sometimes : hanya diperiksa kalau field-nya dikirim (supaya API boleh mengirim
  *               hanya "nama" dan "deskripsi" seperti contoh di materi; kolom lain memakai nilai bawaan)
+ *
+ * PERTEMUAN 12 - Task 03 (File Validation), untuk field "image":
+ *   required  : file wajib ada                (dipakai pada form tambah program di web)
+ *   nullable  : file boleh tidak ada          (form edit web dan REST API, supaya CRUD lama tetap jalan)
+ *   image     : harus gambar (jpg, jpeg, png, bmp, gif, webp)
+ *   max:2048  : ukuran maksimal 2048 KB (2 MB)
+ * Validasi dijalankan SEBELUM file disimpan; file yang tidak lolos ditolak.
  */
 class AturanProgram
 {
@@ -26,8 +33,9 @@ class AturanProgram
     /**
      * @param array $input   data yang dikirim pengguna ($request->all())
      * @param int|null $targetLama target program yang sedang diedit (dipakai jika "target" tidak dikirim)
+     * @param bool $gambarWajib true = file "image" wajib dikirim (form tambah program di web)
      */
-    public static function rules(array $input = [], ?int $targetLama = null): array
+    public static function rules(array $input = [], ?int $targetLama = null, bool $gambarWajib = false): array
     {
         // "tercapai" tidak boleh melebihi target
         $target = array_key_exists('target', $input) ? $input['target'] : $targetLama;
@@ -44,6 +52,8 @@ class AturanProgram
             'foto'      => ['nullable', 'string', 'max:255'],
             'target'    => ['sometimes', 'required', 'integer', 'min:0'],
             'tercapai'  => $aturanTercapai,
+            // PERTEMUAN 12 - Task 03: validasi file gambar
+            'image'     => [$gambarWajib ? 'required' : 'nullable', 'image', 'max:2048'],
         ];
     }
 
@@ -68,6 +78,13 @@ class AturanProgram
             'tercapai.integer'   => 'Jumlah tersalurkan harus berupa angka bulat.',
             'tercapai.min'       => 'Jumlah tersalurkan tidak boleh negatif.',
             'tercapai.max'       => 'Jumlah tersalurkan tidak boleh lebih besar dari target.',
+
+            // PERTEMUAN 12: pesan validasi file
+            'image.required'     => 'Gambar program wajib diunggah.',
+            'image.image'        => 'File harus berupa gambar (jpg, jpeg, png, bmp, gif, atau webp).',
+            'image.max'          => 'Ukuran gambar maksimal 2048 KB (2 MB).',
+            // Muncul jika PHP sendiri menolak file karena melebihi upload_max_filesize di php.ini (bawaan 2 MB)
+            'image.uploaded'     => 'Gambar gagal diunggah. Ukuran file kemungkinan melebihi batas server (maksimal 2 MB).',
         ];
     }
 }
