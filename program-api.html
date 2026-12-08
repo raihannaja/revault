@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Program API - Revault</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=DM+Sans:wght@400;500;700&display=swap"
+    rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="tailwind.config.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<!--
+  PERTEMUAN 13 - CORS & API Integration
+  Halaman ini adalah FRONTEND yang memakai REST API Laravel:
+    GET    /api/programs        -> menampilkan daftar program
+    POST   /api/programs        -> menambah program (JSON, atau FormData jika ada gambar)
+    PUT    /api/programs/{id}   -> mengubah program
+    DELETE /api/programs/{id}   -> menghapus program
+    POST   /api/login           -> mendapatkan JWT, dikirim lewat  Authorization: Bearer <token>
+  Logika JavaScript ada di program-api.js.
+-->
+
+<body class="bg-mist text-ink font-sans antialiased">
+
+  <header class="sticky top-0 z-40 bg-mist/90 backdrop-blur border-b border-forest/10">
+    <div class="mx-auto max-w-6xl px-5 h-16 flex items-center justify-between gap-4">
+      <a href="index.html" class="focus-ring rounded"><img src="Assets/logo.png" alt="Revault" class="h-[90px] w-auto"></a>
+      <a href="index.html" class="focus-ring rounded-xl border border-forest/20 px-4 py-2 text-sm font-bold text-forest hover:bg-forest-soft">&larr; Website Revault</a>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-5 py-8 space-y-6">
+
+    <section>
+      <p class="text-sm font-bold uppercase tracking-wider text-forest/70">Pertemuan 13 &middot; CORS &amp; API Integration</p>
+      <h1 class="font-display text-3xl sm:text-4xl font-bold text-forest mt-1">Kelola Program lewat REST API</h1>
+      <p class="mt-2 max-w-2xl text-ink/70">
+        Halaman ini tidak membaca database langsung. Semua data diminta ke API Laravel lewat <code>fetch()</code>,
+        lalu ditampilkan dengan JavaScript.
+      </p>
+    </section>
+
+    <!-- KONEKSI API: base URL dan informasi origin (bahan untuk menjelaskan CORS) -->
+    <section class="rounded-3xl bg-white p-5 sm:p-6 shadow-sm" aria-labelledby="hKoneksi">
+      <h2 id="hKoneksi" class="font-display text-xl font-bold text-forest">1. Koneksi ke API</h2>
+      <div class="mt-3 grid gap-4 md:grid-cols-2">
+        <div>
+          <label for="apiBase" class="block text-sm font-bold mb-1">Alamat API Laravel</label>
+          <div class="flex gap-2">
+            <input id="apiBase" type="url" spellcheck="false"
+              class="focus-ring flex-1 rounded-xl border border-forest/20 bg-mist px-4 py-2.5 text-sm">
+            <button id="btnSimpanBase" type="button"
+              class="focus-ring rounded-xl bg-forest px-4 py-2.5 text-sm font-bold text-white hover:bg-forest-dark">Simpan</button>
+          </div>
+          <p class="mt-1 text-xs text-ink/60">Samakan dengan hasil <code>php artisan serve</code> (contoh <code>http://127.0.0.1:8000</code>).</p>
+        </div>
+        <dl class="text-sm space-y-1">
+          <div class="flex gap-2"><dt class="w-32 shrink-0 font-bold">Origin halaman</dt><dd id="origHalaman" class="break-all"></dd></div>
+          <div class="flex gap-2"><dt class="w-32 shrink-0 font-bold">Origin API</dt><dd id="origApi" class="break-all"></dd></div>
+          <div class="flex gap-2"><dt class="w-32 shrink-0 font-bold">Hasil</dt><dd id="hasilOrigin"></dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- LOGIN JWT -->
+    <section id="panelLogin" class="rounded-3xl bg-white p-5 sm:p-6 shadow-sm" aria-labelledby="hLogin">
+      <h2 id="hLogin" class="font-display text-xl font-bold text-forest">2. Login (JWT)</h2>
+      <p class="mt-1 text-sm text-ink/70">Endpoint program dilindungi. Login dulu untuk mendapatkan token.</p>
+      <form id="formLogin" class="mt-4 grid gap-4 sm:grid-cols-2 max-w-2xl" novalidate>
+        <div>
+          <label for="lEmail" class="block text-sm font-bold mb-1">Email</label>
+          <input id="lEmail" type="email" autocomplete="username" value="user@example.com"
+            class="focus-ring w-full rounded-xl border border-forest/20 bg-mist px-4 py-2.5">
+        </div>
+        <div>
+          <label for="lPassword" class="block text-sm font-bold mb-1">Password</label>
+          <input id="lPassword" type="password" autocomplete="current-password" value="password"
+            class="focus-ring w-full rounded-xl border border-forest/20 bg-mist px-4 py-2.5">
+        </div>
+        <div class="sm:col-span-2 flex items-center gap-3">
+          <button id="btnLogin" type="submit"
+            class="focus-ring rounded-xl bg-forest px-5 py-2.5 font-bold text-white hover:bg-forest-dark">Login</button>
+          <p id="pesanLogin" class="text-sm text-red-700" role="alert"></p>
+        </div>
+      </form>
+      <p class="mt-3 text-xs text-ink/60">Akun latihan dari seeder: <code>user@example.com</code> / <code>password</code>.</p>
+    </section>
+
+    <!-- DAFTAR PROGRAM + CRUD -->
+    <section id="panelApp" class="hidden space-y-4" aria-labelledby="hDaftar">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 id="hDaftar" class="font-display text-xl font-bold text-forest">3. Daftar Program <span id="jumlah" class="text-sm font-medium text-ink/60"></span></h2>
+          <p id="infoUser" class="text-sm text-ink/70"></p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnTambah" type="button"
+            class="focus-ring rounded-xl bg-sun px-4 py-2.5 text-sm font-bold text-ink hover:brightness-95">+ Tambah Program</button>
+          <button id="btnMuat" type="button"
+            class="focus-ring rounded-xl border border-forest/20 bg-white px-4 py-2.5 text-sm font-bold text-forest hover:bg-forest-soft">Muat Ulang</button>
+          <button id="btnLogout" type="button"
+            class="focus-ring rounded-xl border border-forest/20 bg-white px-4 py-2.5 text-sm font-bold text-forest hover:bg-forest-soft">Logout</button>
+        </div>
+      </div>
+
+      <p id="statusDaftar" class="rounded-2xl bg-white p-5 text-sm text-ink/70 shadow-sm" aria-live="polite"></p>
+      <div id="daftar" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </section>
+
+    <!-- LOG REQUEST: bukti request ke API (method, alamat, status) -->
+    <section class="rounded-3xl bg-white p-5 sm:p-6 shadow-sm" aria-labelledby="hLog">
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="hLog" class="font-display text-xl font-bold text-forest">Log request ke API</h2>
+        <button id="btnBersihLog" type="button" class="text-sm font-bold text-forest underline">Bersihkan</button>
+      </div>
+      <ul id="logReq" class="mt-3 space-y-1 font-mono text-xs sm:text-sm" aria-live="polite">
+        <li class="text-ink/50">Belum ada request.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="border-t border-forest/10 py-8 text-center text-sm text-ink/60">
+    <p>&copy; 2026 Revault. Give Things Another Life.</p>
+  </footer>
+
+  <!-- FORM TAMBAH / EDIT (dialog bawaan HTML) -->
+  <dialog id="dlgForm" class="w-[calc(100%-2rem)] max-w-lg rounded-3xl p-0 shadow-2xl backdrop:bg-ink/50">
+    <form id="formProgram" class="p-6 space-y-4" novalidate>
+      <h3 id="judulForm" class="font-display text-2xl font-bold text-forest"></h3>
+      <p id="pesanForm" class="text-sm text-red-700" role="alert"></p>
+      <input id="fId" type="hidden">
+
+      <div>
+        <label for="fNama" class="block text-sm font-bold mb-1">Nama program</label>
+        <input id="fNama" type="text" maxlength="100" class="focus-ring w-full rounded-xl border border-forest/20 bg-mist px-4 py-2.5">
+        <p class="mt-1 text-sm text-red-700" data-err="nama"></p>
+      </div>
+      <div>
+        <label for="fDeskripsi" class="block text-sm font-bold mb-1">Deskripsi</label>
+        <textarea id="fDeskripsi" rows="3" class="focus-ring w-full rounded-xl border border-forest/20 bg-mist px-4 py-2.5"></textarea>
+        <p class="mt-1 text-sm text-red-700" data-err="deskripsi"></p>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="fKategori" class="block text-sm font-bold mb-1">Kategori</label>
+          <select id="fKategori" class="focus-ring w-full rounded-xl border border-forest/20 bg-mist px-4 py-2.5">
+            <option>Pakaian</option><option>Kardus</option><option>Buku</option><option>Elektronik</option><option selected>Lainnya</option>
+          </select>
+          <p class="mt-1 text-sm text-red-700" data-err="kategori"></p>
+        </div>
+        <div>
+          <label for="fLokasi" class="block text-sm font-bold mb-1">Lokasi</label>
+          <input id="fLokasi" type="text" maxlength="50" value="Malang" class="focus-ring w-full rounded-xl border border-forest/20 bg-mist px-4 py-2.5">
+          <p class="mt-1 text-sm text-red-700" data-err="lokasi"></p>
+        </div>
+        <div>
+          <label for="fTarget" class="block text-sm font-bold mb-1">Target</label>
+          <input id="fTarget" type="number" min="0" value="0" class="focus-ring w-full rounded-xl border border-forest/20 bg-mist px-4 py-2.5">
+          <p class="mt-1 text-sm text-red-700" data-err="target"></p>
+        </div>
+        <div>
+          <label for="fTercapai" class="block text-sm font-bold mb-1">Tersalurkan</label>
+          <input id="fTercapai" type="number" min="0" value="0" class="focus-ring w-full rounded-xl border border-forest/20 bg-mist px-4 py-2.5">
+          <p class="mt-1 text-sm text-red-700" data-err="tercapai"></p>
+        </div>
+      </div>
+      <div>
+        <label for="fImage" class="block text-sm font-bold mb-1">Gambar (opsional)</label>
+        <div class="flex items-center gap-4">
+          <input id="fImage" type="file" accept="image/*"
+            class="flex-1 text-sm rounded-lg border border-forest/20 px-3 py-2 bg-white file:mr-3 file:rounded-md file:border-0 file:bg-forest-soft file:px-3 file:py-1.5 file:text-sm file:font-bold file:text-forest">
+          <img id="fPreview" alt="Pratinjau gambar" class="hidden h-16 w-16 rounded-lg object-cover bg-mist">
+        </div>
+        <p class="mt-1 text-xs text-ink/60">Maksimal 2048 KB. Dikirim sebagai FormData.</p>
+        <p class="mt-1 text-sm text-red-700" data-err="image"></p>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btnBatal" type="button"
+          class="focus-ring rounded-xl border border-forest/20 px-4 py-2.5 font-bold text-forest hover:bg-forest-soft">Batal</button>
+        <button id="btnKirim" type="submit"
+          class="focus-ring rounded-xl bg-forest px-5 py-2.5 font-bold text-white hover:bg-forest-dark">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Notifikasi singkat -->
+  <div id="toast" class="fixed bottom-5 left-1/2 z-50 hidden w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-2xl px-5 py-3 text-sm font-bold shadow-xl" role="status" aria-live="polite"></div>
+
+  <script src="program-api.js"></script>
+</body>
+
+</html>
